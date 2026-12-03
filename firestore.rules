@@ -1,0 +1,41 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.uid == '3GFjylsbKSbgQRwVh7e0BC2b9Vt2';
+    }
+
+    match /{collection}/{recordId} {
+      allow read: if isAdmin() || (
+        collection in [
+          'certificates',
+          'projects',
+          'achievements',
+          'skills',
+          'profile',
+          'album',
+          'experience'
+        ]
+        && resource.data.published == true
+      );
+
+      allow create, update, delete: if isAdmin()
+        && collection in [
+          'certificates',
+          'projects',
+          'achievements',
+          'skills',
+          'profile',
+          'album',
+          'experience'
+        ];
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

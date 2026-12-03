@@ -1,0 +1,21 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == 'REPLACE_WITH_FIREBASE_ADMIN_UID';
+    }
+    function validContent() {
+      return request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('(image/jpeg|image/png|image/webp|application/pdf)')
+        && request.resource.metadata.published in ['true', 'false'];
+    }
+    match /admin/{collection}/{recordId}/{fileName} {
+      allow read: if isAdmin() || resource.metadata.published == 'true';
+      allow create, update: if isAdmin() && validContent();
+      allow delete: if isAdmin();
+    }
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
